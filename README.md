@@ -2,7 +2,7 @@
 
 A **Sudoku generator and human-style logical solver** in plain JavaScript, with no dependencies. It generates puzzles with a unique solution in four levels. Each level is graded by the techniques a person actually needs, not by clue count alone. It also gives step-by-step hints with plain-English explanations and rebuilds the same puzzle from the same seed.
 
-**Play it:** [kartario.com/sudoku](https://kartario.com/sudoku/), the full game with notes, a daily puzzle and achievements, plus [hard](https://kartario.com/sudoku/hard/) and [evil](https://kartario.com/sudoku/evil/) Sudoku.
+**Demo:** [kartarioofficial-cmd.github.io/sudoku-engine](https://kartarioofficial-cmd.github.io/sudoku-engine/) · **Play it:** [kartario.com/sudoku](https://kartario.com/sudoku/), the full game with notes, a daily puzzle and achievements, plus [hard](https://kartario.com/sudoku/hard/) and [evil](https://kartario.com/sudoku/evil/) Sudoku.
 
 ![sudoku-engine demo](docs/screenshot.png)
 
