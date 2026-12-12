@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>sudoku-engine demo: generator, grader and hints</title>
+<style>
+  :root { --ink: #1c2230; --line: #c9cdd6; --accent: #2457c5; --soft: #eef2fb; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px 16px; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: #fafbfd; }
+  main { max-width: 560px; margin: 0 auto; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  .lead { margin: 0 0 16px; color: #555d6e; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  button, select { font: 600 14px system-ui, sans-serif; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .grid { display: grid; grid-template-columns: repeat(9, 1fr); border: 2px solid var(--ink); aspect-ratio: 1; max-width: 100%; background: #fff; }
+  .grid input { width: 100%; height: 100%; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); text-align: center; font: 600 clamp(16px, 5vw, 26px) system-ui, sans-serif; color: var(--accent); padding: 0; outline: none; background: transparent; }
+  .grid input:focus { background: var(--soft); }
+  .grid input.given { color: var(--ink); }
+  .grid input.hl { background: #ffe9a8; }
+  .grid input.bad { color: #c62828; }
+  .grid input:nth-child(9n+3), .grid input:nth-child(9n+6) { border-right: 2px solid var(--ink); }
+  .grid input:nth-child(n+19):nth-child(-n+27), .grid input:nth-child(n+46):nth-child(-n+54) { border-bottom: 2px solid var(--ink); }
+  .out { margin-top: 14px; padding: 12px 14px; background: var(--soft); border-radius: 10px; min-height: 48px; font-size: 15px; line-height: 1.45; }
+  footer { margin-top: 24px; font-size: 14px; color: #555d6e; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <h1>sudoku-engine</h1>
+  <p class="lead">Generate a puzzle, ask for a hint, or paste your own puzzle and grade it.</p>
+  <div class="bar">
+    <select id="lv" aria-label="Level"><option value="1">Easy</option><option value="2">Medium</option><option value="3" selected>Hard</option><option value="4">Expert</option></select>
+    <button class="primary" id="new">New puzzle</button>
+    <button id="hint">Hint</button>
+    <button id="grade">Grade</button>
+    <button id="solve">Solve</button>
+    <button id="clear">Clear</button>
+  </div>
+  <div class="grid" id="grid"></div>
+  <div class="out" id="out" role="status" aria-live="polite"></div>
+  <footer>Play the full game with notes, daily puzzles and achievements: <a href="https://kartario.com/sudoku/">Sudoku on Kartario</a>.</footer>
+</main>
+<script src="src/sudoku.js"></script>
+<script>
+  const grid = document.getElementById('grid'), out = document.getElementById('out'), cells = [];
+  let solution = null;
+  for (let i = 0; i < 81; i++) {
+    const c = document.createElement('input');
+    c.inputMode = 'numeric'; c.maxLength = 1; c.setAttribute('aria-label', `Row ${Math.floor(i / 9) + 1}, column ${i % 9 + 1}`);
+    c.addEventListener('input', () => { c.value = c.value.replace(/[^1-9]/g, ''); check(); });
+    grid.appendChild(c); cells.push(c);
+  }
+  const read = () => cells.map(c => +c.value || 0);
+  const say = t => out.textContent = t;
+  function show(p, given) { cells.forEach((c, i) => { c.value = p[i] || ''; c.classList.toggle('given', !!(given && p[i])); c.readOnly = !!(given && p[i]); c.classList.remove('hl', 'bad'); }); }
+  function check() { const g = read(); cells.forEach((c, i) => c.classList.toggle('bad', !!(solution && g[i] && g[i] !== solution[i]))); }
+  document.getElementById('new').onclick = () => {
+    const t = performance.now(), r = Sudoku.generate(+document.getElementById('lv').value);
+    solution = r.solution; show(r.puzzle, true);
+    say(`${Sudoku.levels[r.level - 1]} puzzle, ${r.clues} clues, seed ${r.seed} (generated in ${Math.round(performance.now() - t)} ms).`);
+  };
+  document.getElementById('hint').onclick = () => {
+    const g = read(); if (solution && g.some((v, i) => v && v !== solution[i])) return say('There is a wrong digit on the board (shown in red). Fix it first.');
+    const h = Sudoku.hint(g); cells.forEach(c => c.classList.remove('hl'));
+    if (!h) return say(g.every(Boolean) ? 'The grid is complete.' : 'No logical step found with the supported techniques.');
+    cells[h.cell].classList.add('hl');
+    say((h.before.length ? h.before.map(s => s.explanation).join(' ') + ' Then: ' : '') + h.explanation);
+  };
+  document.getElementById('grade').onclick = () => {
+    const g = read(), n = Sudoku.countSolutions(g);
+    if (!Sudoku.isValid(g) || n === 0) return say('This grid breaks the rules or has no solution.');
+    if (n > 1) return say('This puzzle has more than one solution.');
+    const r = Sudoku.grade(g);
+    say(r.solvable ? `Level: ${r.levelName}. ${r.steps} logical steps. Techniques: ${Object.entries(r.techniques).map(([k, v]) => `${Sudoku.techniques[k]} ×${v}`).join(', ')}.`
+      : 'Unique solution, but it needs techniques beyond this solver (or guessing).');
+    if (!solution) solution = Sudoku.solve(g);
+  };
+  document.getElementById('solve').onclick = () => { const s = Sudoku.solve(read()); if (!s) return say('No unique solution.'); cells.forEach((c, i) => { if (!c.readOnly) c.value = s[i]; }); check(); say('Solved.'); };
+  document.getElementById('clear').onclick = () => { solution = null; show(Array(81).fill(0), false); say('Type or paste a puzzle, then press Grade.'); };
+  grid.addEventListener('paste', e => {
+    const t = (e.clipboardData.getData('text') || '').replace(/[^0-9.]/g, '').replace(/\./g, '0');
+    if (t.length === 81) { e.preventDefault(); solution = null; show(Sudoku.parse(t), true); say('Puzzle pasted. Press Grade.'); }
+  });
+  document.getElementById('new').click();
+</script>
+</body>
+</html>

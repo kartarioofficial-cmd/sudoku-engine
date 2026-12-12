@@ -1,0 +1,13 @@
+{
+  "name": "sudoku-engine",
+  "version": "1.0.0",
+  "description": "Sudoku generator and human-style logical solver: unique puzzles in 4 levels graded by technique (X-Wing, Swordfish, XY-Wing), step-by-step hints with explanations, seeded generation. No dependencies.",
+  "main": "src/sudoku.js",
+  "files": ["src"],
+  "scripts": { "test": "node test/test.js" },
+  "keywords": ["sudoku", "sudoku-generator", "sudoku-solver", "logical-solver", "difficulty", "x-wing", "swordfish", "xy-wing", "hint", "puzzle"],
+  "homepage": "https://kartario.com/sudoku/",
+  "repository": { "type": "git", "url": "https://github.com/kartarioofficial-cmd/sudoku-engine.git" },
+  "license": "MIT",
+  "author": "Kartario (https://kartario.com)"
+}
